@@ -33,8 +33,6 @@ def record(kind, description, *fields):
     now = datetime.now().astimezone()
     row = {
         "timestamp": now.isoformat(timespec="seconds"),
-        "session_id": os.getenv("CODEX_SESSION_ID") or os.getenv("CODEX_THREAD_ID"),
-        "turn_id": os.getenv("CODEX_TURN_ID"),
         "cwd": os.getcwd(),
         **vars(args),
     }

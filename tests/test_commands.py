@@ -16,7 +16,7 @@ class Commands(unittest.TestCase):
         self.home = Path(tmp.name).resolve()
         self.cwd = self.home
         self.command = self.home / ".local/bin/decision"
-        self.env = dict(os.environ, HOME=tmp.name, CODEX_SESSION_ID="test",
+        self.env = dict(os.environ, HOME=tmp.name,
                         PATH=str(self.command.parent) + os.pathsep + os.environ["PATH"])
 
     def invoke(self, *args, ok=True):
@@ -59,7 +59,7 @@ class Commands(unittest.TestCase):
         self.assertEqual(path.parent, self.cwd / ".decisions")
         row = json.loads(path.read_text())
         self.assertEqual((row["decision"], row["reason"]), ("선택", "근거"))
-        self.assertEqual(row["session_id"], "test")
+        self.assertEqual(set(row), {"timestamp", "cwd", "decision", "reason"})
         self.assertEqual(Path(row["cwd"]).resolve(), self.cwd.resolve())
 
     def test_git_root(self):
@@ -99,6 +99,6 @@ class Commands(unittest.TestCase):
                     self.assertEqual([row[name] for row in rows], ["첫 기록", "두 번째 기록"])
                     for row in rows:
                         self.assertEqual(row["cwd"], str(self.cwd))
-                        self.assertEqual(row["session_id"], "test")
+                        self.assertEqual(set(row), {"timestamp", "cwd", name, *fields})
                         self.assertEqual(path.name, row["timestamp"][:10] + ".jsonl")
                         self.assertEqual({k: row[k] for k in fields}, fields)
