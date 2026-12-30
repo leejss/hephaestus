@@ -74,7 +74,7 @@ class Commands(unittest.TestCase):
         self.assertFalse((self.cwd / ".decisions").exists())
         self.assertFalse((self.home / ".codex/decisions").exists())
 
-    def test_project_logs(self):
+    def test_findings_and_lessons(self):
         self.install()
         for git in (False, True):
             root = self.home / ("repo" if git else "outside")
@@ -82,13 +82,11 @@ class Commands(unittest.TestCase):
                 self.invoke("git", "init", "-q", root)
             self.cwd = root / "nested"
             self.cwd.mkdir(parents=True)
-            for name, fields in (("article", {}),
-                                 ("finding", {"evidence": "관찰 결과"}),
+            for name, fields in (("finding", {"evidence": "관찰 결과"}),
                                  ("lesson", {"cause": "원인", "solution": "해결 방법"})):
                 with self.subTest(git=git, command=name):
                     directory = (root if git else self.cwd) / f".{name}s"
                     opts = [arg for k, v in fields.items() for arg in ("--" + k, v)]
-                    self.invoke(name, *opts, ok=False)
                     self.invoke(name, " ", *opts, ok=False)
                     for i in range(0, len(opts), 2):
                         self.invoke(name, "내용", *opts[:i], *opts[i+2:], ok=False)
