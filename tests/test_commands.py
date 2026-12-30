@@ -15,7 +15,7 @@ class Commands(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name).resolve()
         self.cwd = self.home
-        self.command = self.home / ".local/bin/decision"
+        self.command = self.home / ".local/bin/hephaestus"
         self.env = dict(os.environ, HOME=tmp.name, CODEX_HOME=str(self.home / ".codex"),
                         PATH=str(self.command.parent) + os.pathsep + os.environ["PATH"])
 
@@ -34,7 +34,34 @@ class Commands(unittest.TestCase):
         self.install()
         self.install("--check")
         self.assertTrue(self.command.is_symlink())
-        self.assertEqual(self.command.resolve(), ROOT / "scripts/decision.py")
+        self.assertEqual(self.command.resolve(), ROOT / "scripts/hephaestus.py")
+
+    def test_upgrade_removes_only_owned_links(self):
+        target = self.command.parent
+        target.mkdir(parents=True)
+        old = target / "decision"
+        old.symlink_to(ROOT / "scripts/decision.py")
+        unrelated = target / "failure"
+        unrelated.symlink_to(self.home / "other/failure.py")
+        (target / "lesson").write_text("keep")
+        self.install()
+        self.assertFalse(old.is_symlink())
+        self.assertTrue(unrelated.is_symlink())
+        self.assertEqual((target / "lesson").read_text(), "keep")
+        old.symlink_to(ROOT / "scripts/decision.py")
+        self.install("--check", ok=False)
+        self.assertTrue(old.is_symlink())
+        self.install()
+        self.install("--check")
+
+    def test_help_and_unknown_command(self):
+        self.install()
+        help_text = self.invoke("hephaestus", "--help")
+        for name in ("decision", "finding", "failure", "lesson", "proposal"):
+            self.assertIn(name, help_text)
+        self.invoke("hephaestus", ok=False)
+        self.invoke("hephaestus", "unknown", ok=False)
+        self.assertFalse((self.cwd / ".decisions").exists())
 
     def test_collision(self):
         self.command.parent.mkdir(parents=True)
@@ -50,12 +77,12 @@ class Commands(unittest.TestCase):
         self.install()
         self.cwd = self.home / "outside"
         self.cwd.mkdir()
-        self.invoke("decision", "A", ok=False)
-        self.invoke("decision", "--reason", "B", ok=False)
-        self.invoke("decision", " ", "--reason", "B", ok=False)
-        self.invoke("decision", "A", "--reason", " ", ok=False)
+        self.invoke("hephaestus", "decision", "A", ok=False)
+        self.invoke("hephaestus", "decision", "--reason", "B", ok=False)
+        self.invoke("hephaestus", "decision", " ", "--reason", "B", ok=False)
+        self.invoke("hephaestus", "decision", "A", "--reason", " ", ok=False)
         self.assertFalse((self.cwd / ".decisions").exists())
-        path = Path(self.invoke("decision", "Use UTF-8", "--reason", "Preserve symbols like →"))
+        path = Path(self.invoke("hephaestus", "decision", "Use UTF-8", "--reason", "Preserve symbols like →"))
         self.assertEqual(path.parent, self.cwd / ".decisions")
         row = json.loads(path.read_text())
         self.assertEqual((row["decision"], row["reason"]), ("Use UTF-8", "Preserve symbols like →"))
@@ -68,7 +95,7 @@ class Commands(unittest.TestCase):
         self.invoke("git", "init", "-q", root)
         self.cwd = root / "src" / "nested"
         self.cwd.mkdir(parents=True)
-        path = Path(self.invoke("decision", "A", "--reason", "B"))
+        path = Path(self.invoke("hephaestus", "decision", "A", "--reason", "B"))
         self.assertEqual(path.parent, root / ".decisions")
         self.assertEqual(json.loads(path.read_text())["cwd"], str(self.cwd))
         self.assertFalse((self.cwd / ".decisions").exists())
@@ -91,14 +118,14 @@ class Commands(unittest.TestCase):
                 with self.subTest(git=git, command=name):
                     directory = (root if git else self.cwd) / f".{name}s"
                     opts = [arg for k, v in fields.items() for arg in ("--" + k, v)]
-                    self.invoke(name, *opts, ok=False)
-                    self.invoke(name, " ", *opts, ok=False)
+                    self.invoke("hephaestus", name, *opts, ok=False)
+                    self.invoke("hephaestus", name, " ", *opts, ok=False)
                     for i in range(0, len(opts), 2):
-                        self.invoke(name, "Entry", *opts[:i], *opts[i+2:], ok=False)
-                        self.invoke(name, "Entry", *opts[:i+1], " ", *opts[i+2:], ok=False)
+                        self.invoke("hephaestus", name, "Entry", *opts[:i], *opts[i+2:], ok=False)
+                        self.invoke("hephaestus", name, "Entry", *opts[:i+1], " ", *opts[i+2:], ok=False)
                     self.assertFalse(directory.exists())
                     for text in ("First entry", "Second entry"):
-                        path = Path(self.invoke(name, text, *opts))
+                        path = Path(self.invoke("hephaestus", name, text, *opts))
                         self.assertEqual(path.parent, directory)
                     rows = [json.loads(line) for line in path.read_text().splitlines()]
                     self.assertEqual([row[name] for row in rows], ["First entry", "Second entry"])

@@ -70,7 +70,7 @@ class Rules(unittest.TestCase):
                 self.agents.write_bytes(text)
                 self.assertIn("markers", self.install(ok=False))
                 self.assertEqual(self.agents.read_bytes(), text)
-                self.assertFalse((self.home / ".local/bin/decision").exists())
+                self.assertFalse((self.home / ".local/bin/hephaestus").exists())
 
     def test_invalid_source(self):
         for body in (b" ", BEGIN):

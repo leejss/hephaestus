@@ -1,4 +1,4 @@
-"""Install Hephaestus commands and global Codex instructions."""
+"""Install the Hephaestus CLI and global Codex instructions."""
 import argparse
 import os
 import re
@@ -51,22 +51,28 @@ def write_rules(path, original, updated):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="verify links and Codex rules without writing")
+    parser.add_argument("--check", action="store_true", help="verify the CLI link and Codex rules without writing")
     args = parser.parse_args()
     target = Path.home() / ".local" / "bin"
-    missing = []
-    for script in sorted(SOURCE.glob("*.py")):
-        if not re.fullmatch(r"[a-z][a-z0-9_]*", script.stem):
-            parser.error(f"Invalid command filename: {script.name}")
-        if script.is_symlink() or not script.is_file() or not os.access(script, os.X_OK):
-            parser.error(f"Expected executable source file: {script}")
-        link = target / script.stem.replace("_", "-")
-        if link.is_symlink() and link.resolve() == script:
-            print(f"OK {link} -> {script}")
-        elif link.exists() or link.is_symlink():
-            parser.error(f"Refusing to replace {link}")
-        else:
-            missing.append((link, script))
+    script = SOURCE / "hephaestus.py"
+    link = target / "hephaestus"
+    if script.is_symlink() or not script.is_file() or not os.access(script, os.X_OK):
+        parser.error(f"Expected executable source file: {script}")
+    installed = link.is_symlink() and link.exists() and link.samefile(script)
+    if not installed and (link.exists() or link.is_symlink()):
+        parser.error(f"Refusing to replace {link}")
+    # Match only links owned by this checkout, including broken upgrade links.
+    legacy = {target / name: f"{name}.py" for name in
+              ("decision", "finding", "lesson", "failure", "proposal")}
+    legacy[Path.home() / ".codex/scripts/log_decision.py"] = "decision.py"
+
+    def owned(path):
+        if not path.is_symlink():
+            return False
+        dest = path.resolve()
+        return dest.name == legacy[path] and dest.parent.is_dir() and dest.parent.samefile(SOURCE)
+
+    obsolete = [path for path in legacy if owned(path)]
     codex = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
     agents = (codex / "AGENTS.md").resolve()
     try:
@@ -78,14 +84,18 @@ def main():
         print("Warning: AGENTS.override.md may shadow the global AGENTS.md.")
     if updated == original:
         print(f"OK {agents} (Hephaestus rules)")
+    if installed:
+        print(f"OK {link} -> {script}")
     if args.check:
-        if missing:
-            parser.error("Missing links: " + ", ".join(str(link) for link, _ in missing))
+        if not installed:
+            parser.error(f"Missing link: {link}")
+        if obsolete:
+            parser.error(f"Obsolete links: {obsolete}")
         if original != updated:
             parser.error(f"Missing or outdated Hephaestus rules in {agents}")
         return
     target.mkdir(parents=True, exist_ok=True)
-    for link, script in missing:
+    if not installed:
         link.symlink_to(script)
         print(f"Linked {link} -> {script}")
     if updated != original:
@@ -94,6 +104,10 @@ def main():
         except (ValueError, OSError) as error:
             parser.error(str(error))
         print(f"Updated {agents} (Hephaestus rules)")
+    for path in obsolete:
+        if owned(path):
+            path.unlink()
+            print(f"Removed obsolete link {path}")
 
 
 if __name__ == "__main__":

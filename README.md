@@ -5,7 +5,7 @@
 <h1 align="center">Hephaestus</h1>
 
 <p align="center">
-  A command-line toolkit for keeping a project log.<br>
+  A single CLI for keeping a project log.<br>
   Record decisions, findings, lessons, failures, and proposals as you work.
 </p>
 
@@ -24,12 +24,14 @@ Install `uv` and Python 3.10 or later, then add `~/.local/bin` to your `PATH`. R
 uv run --offline --no-config --script install.py
 uv run --offline --no-config --script install.py --check
 python3 -m unittest discover -s tests -v
-command -v decision finding lesson failure proposal
+hephaestus --help
 ```
 
-The installer links commands in `~/.local/bin` to their source files in `scripts/`. Edits take effect on the next run. The installer creates missing links and stops if it encounters a conflicting file or a broken link. Use `--check` to verify both the links and global Codex rules without changing them.
+The installer links `~/.local/bin/hephaestus` to `scripts/hephaestus.py`. Changes take effect on the next invocation. The installer refuses to overwrite a conflicting command. Use `--check` to verify the link and global Codex instructions without writing files.
 
-Before renaming or deleting a command, use `ls -l` to confirm where its link points. Remove only the link for that command.
+### Upgrade from standalone commands
+
+The installer removes old command links only when they point to this checkout's former scripts. Use `hephaestus decision` instead of `decision`, and likewise for the other commands. Run `hephaestus <command> --help` for usage.
 
 ## Manage global Codex instructions
 
@@ -52,11 +54,11 @@ Edit `rules/hephaestus.md` and rerun the installer to deploy updates. The check 
 ### Example workflow
 
 ```sh
-failure 'The installer stopped' --context 'Installing on a new machine' --evidence 'Refusing to replace ~/.local/bin/decision'
-finding 'The existing link is broken' --evidence 'ls -l showed a target in a deleted checkout'
-lesson 'Reinstalling failed after a move' --cause 'The link pointed to the old checkout' --solution 'Removed the stale link, reinstalled, and verified with --check'
-proposal 'Show the conflicting link target' --context 'The error only names the link' --reason 'Users could identify stale links immediately'
-decision 'Keep manual conflict resolution' --reason 'A conflicting command may belong to another tool'
+hephaestus failure 'The installer stopped' --context 'Installing on a new machine' --evidence 'Refusing to replace ~/.local/bin/hephaestus'
+hephaestus finding 'The existing link is broken' --evidence 'ls -l showed a target in a deleted checkout'
+hephaestus lesson 'Reinstalling failed after a move' --cause 'The link pointed to the old checkout' --solution 'Removed the stale link, reinstalled, and verified with --check'
+hephaestus proposal 'Show the conflicting link target' --context 'The error only names the link' --reason 'Users could identify stale links immediately'
+hephaestus decision 'Keep manual conflict resolution' --reason 'A conflicting command may belong to another tool'
 ```
 
 ## Log format and location
@@ -65,8 +67,6 @@ Inside a Git working tree, the commands write to the directories above at the re
 
 The filename is `YYYY-MM-DD.jsonl` in local time. Each entry includes the local timestamp (`timestamp`), the working directory at invocation (`cwd`), and the command-specific fields. All arguments must contain at least one non-whitespace character.
 
-## Add a command
+## Add a subcommand
 
-1. Create a file such as `scripts/my_command.py`. Start the name with a lowercase letter and use only lowercase letters, digits, and underscores. The installer converts underscores to hyphens. Keep only public commands directly under `scripts/`.
-2. Follow the shebang and inline metadata in `scripts/decision.py`. Declare any external packages in `dependencies`. Run `uv run --script scripts/my_command.py --help` to prepare them. Offline execution requires a locally available Python interpreter and dependencies.
-3. Run `chmod +x scripts/my_command.py`, add tests, and repeat the installation and verification steps. Run `my-command --help` from outside the repository to verify the command is on your path.
+Add the name, help text and required fields to `COMMANDS` in `scripts/hephaestus.py`. Update the rules, examples and tests, then rerun the installer to refresh global instructions.
