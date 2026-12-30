@@ -1,0 +1,57 @@
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Commands(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        self.command = self.home / ".local/bin/log-decision"
+        self.env = dict(os.environ, HOME=tmp.name, CODEX_SESSION_ID="test",
+                        PATH=str(self.command.parent) + os.pathsep + os.environ["PATH"])
+
+    def invoke(self, *args, ok=True):
+        result = subprocess.run(args, env=self.env, cwd=self.home, text=True, capture_output=True)
+        self.assertEqual(result.returncode == 0, ok, result.stderr)
+        return result.stdout.strip()
+
+    def install(self, *args, ok=True):
+        self.invoke(sys.executable, ROOT / "install.py", *args, ok=ok)
+
+    def test_links(self):
+        self.install("--check", ok=False)
+        self.assertFalse(self.command.exists())
+        self.install()
+        self.install()
+        self.install("--check")
+        self.assertTrue(self.command.is_symlink())
+        self.assertEqual(self.command.resolve(), ROOT / "scripts/log_decision.py")
+
+    def test_collision(self):
+        self.command.parent.mkdir(parents=True)
+        self.command.write_text("keep")
+        self.install(ok=False)
+        self.assertEqual(self.command.read_text(), "keep")
+        self.command.unlink()
+        self.command.symlink_to("missing")
+        self.install(ok=False)
+        self.assertEqual(os.readlink(self.command), "missing")
+
+    def test_logging(self):
+        self.install()
+        self.invoke("log-decision", "--decision", "A", "--reason", " ", ok=False)
+        self.assertFalse((self.home / ".codex/decisions").exists())
+        path = Path(self.invoke("log-decision", "--decision", "선택", "--reason", "근거"))
+        self.assertEqual(path.parent, self.home / ".codex/decisions")
+        row = json.loads(path.read_text())
+        self.assertEqual((row["decision"], row["reason"]), ("선택", "근거"))
+        self.assertEqual(row["session_id"], "test")
+        self.assertEqual(Path(row["cwd"]).resolve(), self.home.resolve())
