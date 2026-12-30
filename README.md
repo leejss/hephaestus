@@ -1,6 +1,20 @@
-# Hephaestus
+<p align="center">
+  <img src="assets/red-thread.png" width="280" alt="A hand holding a red thread that traces a path through a spherical maze">
+</p>
 
-Hephaestus provides five command-line tools for keeping a project log. Each command appends one JSON record to a daily file and prints the file path.
+<h1 align="center">Hephaestus</h1>
+
+<p align="center">
+  Five command-line tools for keeping a project log.<br>
+  Record decisions, findings, lessons, failures, and proposals as you work.
+</p>
+
+<p align="center">
+  <a href="#install-and-verify">Install</a> ·
+  <a href="#choose-a-command">Commands</a> ·
+  <a href="#manage-global-codex-instructions">Codex setup</a> ·
+  <a href="#log-format-and-location">Log format</a>
+</p>
 
 ## Install and verify
 
