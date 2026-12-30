@@ -61,7 +61,7 @@ class Commands(unittest.TestCase):
             self.assertIn(name, help_text)
         self.invoke("hephaestus", ok=False)
         self.invoke("hephaestus", "unknown", ok=False)
-        self.assertFalse((self.cwd / ".decisions").exists())
+        self.assertFalse((self.cwd / ".hephaestus").exists())
 
     def test_collision(self):
         self.command.parent.mkdir(parents=True)
@@ -81,9 +81,9 @@ class Commands(unittest.TestCase):
         self.invoke("hephaestus", "decision", "--reason", "B", ok=False)
         self.invoke("hephaestus", "decision", " ", "--reason", "B", ok=False)
         self.invoke("hephaestus", "decision", "A", "--reason", " ", ok=False)
-        self.assertFalse((self.cwd / ".decisions").exists())
+        self.assertFalse((self.cwd / ".hephaestus/decisions").exists())
         path = Path(self.invoke("hephaestus", "decision", "Use UTF-8", "--reason", "Preserve symbols like →"))
-        self.assertEqual(path.parent, self.cwd / ".decisions")
+        self.assertEqual(path.parent, self.cwd / ".hephaestus/decisions")
         row = json.loads(path.read_text())
         self.assertEqual((row["decision"], row["reason"]), ("Use UTF-8", "Preserve symbols like →"))
         self.assertEqual(set(row), {"timestamp", "cwd", "decision", "reason"})
@@ -96,9 +96,9 @@ class Commands(unittest.TestCase):
         self.cwd = root / "src" / "nested"
         self.cwd.mkdir(parents=True)
         path = Path(self.invoke("hephaestus", "decision", "A", "--reason", "B"))
-        self.assertEqual(path.parent, root / ".decisions")
+        self.assertEqual(path.parent, root / ".hephaestus/decisions")
         self.assertEqual(json.loads(path.read_text())["cwd"], str(self.cwd))
-        self.assertFalse((self.cwd / ".decisions").exists())
+        self.assertFalse((self.cwd / ".hephaestus/decisions").exists())
         self.assertFalse((self.home / ".codex/decisions").exists())
 
     def test_project_logs(self):
@@ -116,7 +116,7 @@ class Commands(unittest.TestCase):
                 ("proposal", {"context": "Current constraint", "reason": "Expected benefit"}),
             ):
                 with self.subTest(git=git, command=name):
-                    directory = (root if git else self.cwd) / f".{name}s"
+                    directory = (root if git else self.cwd) / ".hephaestus" / f"{name}s"
                     opts = [arg for k, v in fields.items() for arg in ("--" + k, v)]
                     self.invoke("hephaestus", name, *opts, ok=False)
                     self.invoke("hephaestus", name, " ", *opts, ok=False)

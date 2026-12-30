@@ -36,7 +36,7 @@ def log_directory(kind):
         ).stdout.removesuffix("\n")
     except (FileNotFoundError, subprocess.CalledProcessError):
         root = Path.cwd()
-    return Path(root) / f".{kind}s"
+    return Path(root) / ".hephaestus" / f"{kind}s"
 
 
 def main():

@@ -33,6 +33,8 @@ The installer links `~/.local/bin/hephaestus` to `scripts/hephaestus.py`. Change
 
 The installer removes old command links only when they point to this checkout's former scripts. Use `hephaestus decision` instead of `decision`, and likewise for the other commands. Run `hephaestus <command> --help` for usage.
 
+Existing logs keep their original JSONL format. For each project, move the old log directories to their new paths in the table below before recording new entries. For example, move `.decisions/` to `.hephaestus/decisions/`. Check for existing destination files before moving anything. Add `.hephaestus/` to your global Git ignore file to keep local logs out of commits.
+
 ## Manage global Codex instructions
 
 The installer also writes [the work log rules](rules/hephaestus.md) to `$CODEX_HOME/AGENTS.md` (default `~/.codex/AGENTS.md`). These instructions apply across projects. The repository's own `AGENTS.md` covers development of Hephaestus itself.
@@ -45,11 +47,11 @@ Edit `rules/hephaestus.md` and rerun the installer to deploy updates. The check 
 
 | Command | What to record | Directory |
 | --- | --- | --- |
-| `decision` | A technical choice and the reasoning behind it | `.decisions/` |
-| `finding` | An observation and the evidence needed to verify it | `.findings/` |
-| `lesson` | A problem, its confirmed cause, and a fix you verified | `.lessons/` |
-| `failure` | What went wrong and under what conditions, even if the cause is unknown | `.failures/` |
-| `proposal` | A specific improvement under consideration and its expected benefit | `.proposals/` |
+| `decision` | A technical choice and the reasoning behind it | `.hephaestus/decisions/` |
+| `finding` | An observation and the evidence needed to verify it | `.hephaestus/findings/` |
+| `lesson` | A problem, its confirmed cause, and a fix you verified | `.hephaestus/lessons/` |
+| `failure` | What went wrong and under what conditions, even if the cause is unknown | `.hephaestus/failures/` |
+| `proposal` | A specific improvement under consideration and its expected benefit | `.hephaestus/proposals/` |
 
 ### Example workflow
 
