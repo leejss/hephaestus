@@ -14,7 +14,7 @@ class Commands(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
-        self.command = self.home / ".local/bin/log-decision"
+        self.command = self.home / ".local/bin/decision"
         self.env = dict(os.environ, HOME=tmp.name, CODEX_SESSION_ID="test",
                         PATH=str(self.command.parent) + os.pathsep + os.environ["PATH"])
 
@@ -33,7 +33,7 @@ class Commands(unittest.TestCase):
         self.install()
         self.install("--check")
         self.assertTrue(self.command.is_symlink())
-        self.assertEqual(self.command.resolve(), ROOT / "scripts/log_decision.py")
+        self.assertEqual(self.command.resolve(), ROOT / "scripts/decision.py")
 
     def test_collision(self):
         self.command.parent.mkdir(parents=True)
@@ -47,9 +47,12 @@ class Commands(unittest.TestCase):
 
     def test_logging(self):
         self.install()
-        self.invoke("log-decision", "--decision", "A", "--reason", " ", ok=False)
+        self.invoke("decision", "A", ok=False)
+        self.invoke("decision", "--reason", "B", ok=False)
+        self.invoke("decision", " ", "--reason", "B", ok=False)
+        self.invoke("decision", "A", "--reason", " ", ok=False)
         self.assertFalse((self.home / ".codex/decisions").exists())
-        path = Path(self.invoke("log-decision", "--decision", "선택", "--reason", "근거"))
+        path = Path(self.invoke("decision", "선택", "--reason", "근거"))
         self.assertEqual(path.parent, self.home / ".codex/decisions")
         row = json.loads(path.read_text())
         self.assertEqual((row["decision"], row["reason"]), ("선택", "근거"))
