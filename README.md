@@ -10,18 +10,26 @@
 uv run --offline --no-config --script install.py
 uv run --offline --no-config --script install.py --check
 python3 -m unittest discover -s tests -v
-command -v decision
+command -v decision finding lesson
 ```
 
 설치는 없는 링크만 만든다. 다른 파일이나 끊어진 링크가 있으면 중단한다. 확인 모드는 링크를 변경하지 않는다. 명령을 삭제하거나 이름을 바꾸기 전에는 `ls -l`로 이전 링크의 대상을 확인하고 해당 링크만 제거한다.
 
-## 의사결정 기록
+## 작업 기록
+
+| 명령 | 기록 기준 | 저장 디렉터리 |
+| --- | --- | --- |
+| `decision` | 기술적 선택과 그 근거 | `.decisions/` |
+| `finding` | 직접 확인한 사실과 다시 확인할 수 있는 증거 | `.findings/` |
+| `lesson` | 실제로 겪은 문제와 확인된 원인, 효과를 검증한 해결 방법 | `.lessons/` |
 
 ```sh
 decision '결정한 내용' --reason '결정의 이유와 근거'
+finding '확인한 사실' --evidence '확인한 경로나 명령과 관찰 결과'
+lesson '겪은 문제' --cause '확인한 원인' --solution '검증한 해결 방법'
 ```
 
-Git 저장소 안에서는 어느 하위 디렉터리에서 호출해도 저장소 루트의 `.decisions/YYYY-MM-DD.jsonl`에 기록한다. Git 루트를 확인할 수 없으면 호출한 디렉터리의 `.decisions/`를 사용한다. 실행할 때마다 해당 파일에 한 줄을 추가하고 경로를 출력한다. 날짜는 로컬 시간 기준이다. 실행 디렉터리와 시각을 자동으로 기록한다. 세션 ID는 CODEX_SESSION_ID 또는 CODEX_THREAD_ID를 사용한다. CODEX_TURN_ID가 없으면 turn_id는 null이다. 빈 값은 거부한다.
+Git 저장소에서는 루트에, Git 루트를 확인할 수 없으면 호출한 디렉터리에 위 저장 디렉터리를 만든다. 파일명은 `YYYY-MM-DD.jsonl`이다. 실행할 때마다 해당 파일에 한 줄을 추가하고 경로를 출력한다. 날짜는 로컬 시간 기준이다. 실행 디렉터리와 시각을 자동으로 기록한다. 세션 ID는 CODEX_SESSION_ID 또는 CODEX_THREAD_ID를 사용한다. CODEX_TURN_ID가 없으면 turn_id는 null이다. 빈 값은 거부한다.
 
 ## 명령 추가
 
