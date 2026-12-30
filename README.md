@@ -5,7 +5,7 @@
 <h1 align="center">Hephaestus</h1>
 
 <p align="center">
-  Five command-line tools for keeping a project log.<br>
+  A command-line toolkit for keeping a project log.<br>
   Record decisions, findings, lessons, failures, and proposals as you work.
 </p>
 
@@ -61,7 +61,7 @@ decision 'Keep manual conflict resolution' --reason 'A conflicting command may b
 
 ## Log format and location
 
-Inside a Git working tree, all five commands write to the directories above at the repository root. If Git cannot determine the root, they use the current working directory.
+Inside a Git working tree, the commands write to the directories above at the repository root. If Git cannot determine the root, they use the current working directory.
 
 The filename is `YYYY-MM-DD.jsonl` in local time. Each entry includes the local timestamp (`timestamp`), the working directory at invocation (`cwd`), and the command-specific fields. All arguments must contain at least one non-whitespace character.
 
