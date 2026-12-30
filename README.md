@@ -21,7 +21,7 @@ command -v decision
 decision '결정한 내용' --reason '결정의 이유와 근거'
 ```
 
-실행할 때마다 `~/.codex/decisions/YYYY-MM-DD.jsonl`에 한 줄을 추가하고 경로를 출력한다. 날짜는 로컬 시간 기준이다. 실행 디렉터리와 시각을 자동으로 기록한다. 세션 ID는 CODEX_SESSION_ID 또는 CODEX_THREAD_ID를 사용한다. CODEX_TURN_ID가 없으면 turn_id는 null이다. 빈 값은 거부한다.
+Git 저장소 안에서는 어느 하위 디렉터리에서 호출해도 저장소 루트의 `.decisions/YYYY-MM-DD.jsonl`에 기록한다. Git 루트를 확인할 수 없으면 호출한 디렉터리의 `.decisions/`를 사용한다. 실행할 때마다 해당 파일에 한 줄을 추가하고 경로를 출력한다. 날짜는 로컬 시간 기준이다. 실행 디렉터리와 시각을 자동으로 기록한다. 세션 ID는 CODEX_SESSION_ID 또는 CODEX_THREAD_ID를 사용한다. CODEX_TURN_ID가 없으면 turn_id는 null이다. 빈 값은 거부한다.
 
 ## 명령 추가
 
