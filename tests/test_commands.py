@@ -55,10 +55,10 @@ class Commands(unittest.TestCase):
         self.invoke("decision", " ", "--reason", "B", ok=False)
         self.invoke("decision", "A", "--reason", " ", ok=False)
         self.assertFalse((self.cwd / ".decisions").exists())
-        path = Path(self.invoke("decision", "선택", "--reason", "근거"))
+        path = Path(self.invoke("decision", "Use UTF-8", "--reason", "Preserve symbols like →"))
         self.assertEqual(path.parent, self.cwd / ".decisions")
         row = json.loads(path.read_text())
-        self.assertEqual((row["decision"], row["reason"]), ("선택", "근거"))
+        self.assertEqual((row["decision"], row["reason"]), ("Use UTF-8", "Preserve symbols like →"))
         self.assertEqual(set(row), {"timestamp", "cwd", "decision", "reason"})
         self.assertEqual(Path(row["cwd"]).resolve(), self.cwd.resolve())
 
@@ -83,10 +83,10 @@ class Commands(unittest.TestCase):
             self.cwd = root / "nested"
             self.cwd.mkdir(parents=True)
             for name, fields in (
-                ("finding", {"evidence": "관찰 결과"}),
-                ("lesson", {"cause": "원인", "solution": "해결 방법"}),
-                ("failure", {"context": "실패 조건", "evidence": "실제 오류"}),
-                ("proposal", {"context": "현재 제약", "reason": "기대 효과"}),
+                ("finding", {"evidence": "Observed output"}),
+                ("lesson", {"cause": "Root cause", "solution": "Verified fix"}),
+                ("failure", {"context": "Failure conditions", "evidence": "Observed error"}),
+                ("proposal", {"context": "Current constraint", "reason": "Expected benefit"}),
             ):
                 with self.subTest(git=git, command=name):
                     directory = (root if git else self.cwd) / f".{name}s"
@@ -94,14 +94,14 @@ class Commands(unittest.TestCase):
                     self.invoke(name, *opts, ok=False)
                     self.invoke(name, " ", *opts, ok=False)
                     for i in range(0, len(opts), 2):
-                        self.invoke(name, "내용", *opts[:i], *opts[i+2:], ok=False)
-                        self.invoke(name, "내용", *opts[:i+1], " ", *opts[i+2:], ok=False)
+                        self.invoke(name, "Entry", *opts[:i], *opts[i+2:], ok=False)
+                        self.invoke(name, "Entry", *opts[:i+1], " ", *opts[i+2:], ok=False)
                     self.assertFalse(directory.exists())
-                    for text in ("첫 기록", "두 번째 기록"):
+                    for text in ("First entry", "Second entry"):
                         path = Path(self.invoke(name, text, *opts))
                         self.assertEqual(path.parent, directory)
                     rows = [json.loads(line) for line in path.read_text().splitlines()]
-                    self.assertEqual([row[name] for row in rows], ["첫 기록", "두 번째 기록"])
+                    self.assertEqual([row[name] for row in rows], ["First entry", "Second entry"])
                     for row in rows:
                         self.assertEqual(row["cwd"], str(self.cwd))
                         self.assertEqual(set(row), {"timestamp", "cwd", name, *fields})

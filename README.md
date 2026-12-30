@@ -1,10 +1,10 @@
-# 전역 Python 스크립트
+# Hephaestus
 
-공용 명령의 원본은 이 저장소의 `scripts/`에서 관리한다. 각 실행 파일은 `~/.local/bin`에서 원본으로 연결된다. 원본을 고치면 다음 실행부터 반영된다.
+Hephaestus provides five command-line tools for keeping a project log. Each command appends one JSON record to a daily file and prints the file path.
 
-## 설치와 확인
+## Install and verify
 
-`uv`와 Python 3.10 이상이 설치되어 있고 `~/.local/bin`이 PATH에 있어야 한다. 저장소 루트에서 실행한다.
+Install `uv` and Python 3.10 or later, then add `~/.local/bin` to your `PATH`. Run these commands from the repository root.
 
 ```sh
 uv run --offline --no-config --script install.py
@@ -13,30 +13,38 @@ python3 -m unittest discover -s tests -v
 command -v decision finding lesson failure proposal
 ```
 
-설치는 없는 링크만 만든다. 다른 파일이나 끊어진 링크가 있으면 중단한다. 확인 모드는 링크를 변경하지 않는다. 명령을 삭제하거나 이름을 바꾸기 전에는 `ls -l`로 이전 링크의 대상을 확인하고 해당 링크만 제거한다.
+The installer links commands in `~/.local/bin` to their source files in `scripts/`. Edits take effect on the next run. The installer creates missing links and stops if it encounters a conflicting file or a broken link. Use `--check` to verify the links without changing them.
 
-## 작업 기록
+Before renaming or deleting a command, use `ls -l` to confirm where its link points. Remove only the link for that command.
 
-| 명령 | 기록 기준 | 저장 디렉터리 |
+## Choose a command
+
+| Command | What to record | Directory |
 | --- | --- | --- |
-| `decision` | 기술적 선택과 그 근거 | `.decisions/` |
-| `finding` | 직접 확인한 사실과 다시 확인할 수 있는 증거 | `.findings/` |
-| `lesson` | 실제로 겪은 문제와 확인된 원인, 효과를 검증한 해결 방법 | `.lessons/` |
-| `failure` | 원인이나 해결 여부와 관계없이 관찰한 실패와 발생 조건 | `.failures/` |
-| `proposal` | 아직 채택하지 않은 구체적인 개선안과 기대 효과 | `.proposals/` |
+| `decision` | A technical choice and the reasoning behind it | `.decisions/` |
+| `finding` | An observation and the evidence needed to verify it | `.findings/` |
+| `lesson` | A problem, its confirmed cause, and a fix you verified | `.lessons/` |
+| `failure` | What went wrong and under what conditions, even if the cause is unknown | `.failures/` |
+| `proposal` | A specific improvement under consideration and its expected benefit | `.proposals/` |
+
+### Example workflow
 
 ```sh
-decision '결정한 내용' --reason '결정의 이유와 근거'
-finding '확인한 사실' --evidence '확인한 경로나 명령과 관찰 결과'
-lesson '겪은 문제' --cause '확인한 원인' --solution '검증한 해결 방법'
-failure '발생한 실패' --context '시도한 작업과 발생 조건' --evidence '실제 오류나 관찰 결과'
-proposal '제안하는 개선 방법' --context '현재 상황과 문제점' --reason '제안의 근거와 기대 효과'
+failure 'The installer stopped' --context 'Installing on a new machine' --evidence 'Refusing to replace ~/.local/bin/decision'
+finding 'The existing link is broken' --evidence 'ls -l showed a target in a deleted checkout'
+lesson 'Reinstalling failed after a move' --cause 'The link pointed to the old checkout' --solution 'Removed the stale link, reinstalled, and verified with --check'
+proposal 'Show the conflicting link target' --context 'The error only names the link' --reason 'Users could identify stale links immediately'
+decision 'Keep manual conflict resolution' --reason 'A conflicting command may belong to another tool'
 ```
 
-Git 저장소에서는 루트에, Git 루트를 확인할 수 없으면 호출한 디렉터리에 위 저장 디렉터리를 만든다. 파일명은 `YYYY-MM-DD.jsonl`이다. 실행할 때마다 해당 파일에 한 줄을 추가하고 경로를 출력한다. 날짜는 로컬 시간 기준이다. 공통 필드는 실행 시각(`timestamp`)과 실행 디렉터리(`cwd`)다. 빈 값은 거부한다.
+## Log format and location
 
-## 명령 추가
+Inside a Git working tree, all five commands write to the directories above at the repository root. If Git cannot determine the root, they use the current working directory.
 
-1. `scripts/my_command.py`처럼 영문 소문자로 시작하고 소문자, 숫자, 밑줄로 구성한 파일을 만든다. 설치 시 밑줄은 하이픈으로 바뀐다. 공개할 명령만 이 디렉터리 바로 아래에 둔다.
-2. `decision.py`의 실행 첫 줄과 인라인 메타데이터를 참고한다. 외부 패키지가 필요하면 dependencies에 선언하고 원본 경로에서 `uv run --script scripts/my_command.py --help`로 먼저 준비한다. 오프라인 실행은 필요한 Python과 패키지가 로컬에 있어야 한다.
-3. `chmod +x scripts/my_command.py`를 실행하고 테스트를 추가한다. 설치와 확인을 다시 실행한 뒤 저장소 밖에서 `my-command --help`를 검증한다.
+The filename is `YYYY-MM-DD.jsonl` in local time. Each entry includes the local timestamp (`timestamp`), the working directory at invocation (`cwd`), and the command-specific fields. All arguments must contain at least one non-whitespace character.
+
+## Add a command
+
+1. Create a file such as `scripts/my_command.py`. Start the name with a lowercase letter and use only lowercase letters, digits, and underscores. The installer converts underscores to hyphens. Keep only public commands directly under `scripts/`.
+2. Follow the shebang and inline metadata in `scripts/decision.py`. Declare any external packages in `dependencies`. Run `uv run --script scripts/my_command.py --help` to prepare them. Offline execution requires a locally available Python interpreter and dependencies.
+3. Run `chmod +x scripts/my_command.py`, add tests, and repeat the installation and verification steps. Run `my-command --help` from outside the repository to verify the command is on your path.
