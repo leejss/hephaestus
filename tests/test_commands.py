@@ -16,7 +16,7 @@ class Commands(unittest.TestCase):
         self.home = Path(tmp.name).resolve()
         self.cwd = self.home
         self.command = self.home / ".local/bin/decision"
-        self.env = dict(os.environ, HOME=tmp.name,
+        self.env = dict(os.environ, HOME=tmp.name, CODEX_HOME=str(self.home / ".codex"),
                         PATH=str(self.command.parent) + os.pathsep + os.environ["PATH"])
 
     def invoke(self, *args, ok=True):

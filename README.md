@@ -13,9 +13,17 @@ python3 -m unittest discover -s tests -v
 command -v decision finding lesson failure proposal
 ```
 
-The installer links commands in `~/.local/bin` to their source files in `scripts/`. Edits take effect on the next run. The installer creates missing links and stops if it encounters a conflicting file or a broken link. Use `--check` to verify the links without changing them.
+The installer links commands in `~/.local/bin` to their source files in `scripts/`. Edits take effect on the next run. The installer creates missing links and stops if it encounters a conflicting file or a broken link. Use `--check` to verify both the links and global Codex rules without changing them.
 
 Before renaming or deleting a command, use `ls -l` to confirm where its link points. Remove only the link for that command.
+
+## Manage global Codex instructions
+
+The installer also writes [the work log rules](rules/hephaestus.md) to `$CODEX_HOME/AGENTS.md` (default `~/.codex/AGENTS.md`). These instructions apply across projects. The repository's own `AGENTS.md` covers development of Hephaestus itself.
+
+On the first install, the installer creates the file or appends a section. Later installs replace only the text bounded by `<!-- hephaestus:begin -->` and `<!-- hephaestus:end -->`. Keep personal instructions outside this section. The installer refuses incomplete or duplicate marker pairs. For an existing hand-written policy, put the two markers on their own lines around just the old policy before installing.
+
+Edit `rules/hephaestus.md` and rerun the installer to deploy updates. The check command exits with a nonzero status if the installed rules are missing or stale. Start a fresh Codex session to pick up changes. A global `AGENTS.override.md` can take precedence over `AGENTS.md`.
 
 ## Choose a command
 
